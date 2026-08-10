@@ -12,6 +12,9 @@
 # ================================
 # Stage 1: Build Application
 # ================================
+# ================================
+# Stage 1: Build Application
+# ================================
 FROM eclipse-temurin:17-jdk-jammy AS build
 
 WORKDIR /build
@@ -21,11 +24,12 @@ COPY mvnw .
 COPY .mvn .mvn
 COPY pom.xml .
 
-RUN --mount=type=cache,target=/root/.m2 ./mvnw dependency:go-offline -B
+# Download dependencies (removed --mount for standard Docker compatibility)
+RUN ./mvnw dependency:go-offline -B
 
 # Copy source code and build executable jar
 COPY src ./src
-RUN --mount=type=cache,target=/root/.m2 ./mvnw clean package -DskipTests
+RUN ./mvnw clean package -DskipTests
 
 # ================================
 # Stage 2: Runtime Environment
