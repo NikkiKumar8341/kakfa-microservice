@@ -52,6 +52,17 @@ RUN adduser \
 # Copy the built jar from the build stage
 COPY --from=build /build/target/*.jar app.jar
 
+# Copy wrapper and pom files
+COPY mvnw .
+COPY .mvn .mvn
+COPY pom.xml .
+
+# Grant executable permissions to mvnw
+RUN chmod +x mvnw
+
+# Download dependencies
+RUN ./mvnw dependency:go-offline -B
+
 USER appuser
 
 EXPOSE 8042
