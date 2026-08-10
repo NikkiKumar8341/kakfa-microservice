@@ -11,4 +11,10 @@ public class KafkaController {
     public String hello(){
         return "Hello";
     }
+
+
+    @GetMapping("/hello")
+    public String gretting(){
+        return "Welcome";
+    }
 }
