@@ -1,4 +1,55 @@
-FROM ubuntu:latest
-LABEL authors="Nikhil"
+# syntax=docker/dockerfile:1
 
-ENTRYPOINT ["top", "-b"]
+# Comments are provided throughout this file to help you get started.
+# If you need more help, visit the Dockerfile reference guide at
+# https://docs.docker.com/go/dockerfile-reference/
+
+# Want to help us make this template better? Share your feedback here: https://forms.gle/ybq9Krt8jtBL3iCk7
+
+################################################################################
+
+# Create a stage for resolving and downloading dependencies.
+# ================================
+# Stage 1: Build Application
+# ================================
+FROM eclipse-temurin:17-jdk-jammy AS build
+
+WORKDIR /build
+
+# Copy wrapper and pom first to cache Maven dependencies
+COPY mvnw .
+COPY .mvn .mvn
+COPY pom.xml .
+
+RUN --mount=type=cache,target=/root/.m2 ./mvnw dependency:go-offline -B
+
+# Copy source code and build executable jar
+COPY src ./src
+RUN --mount=type=cache,target=/root/.m2 ./mvnw clean package -DskipTests
+
+# ================================
+# Stage 2: Runtime Environment
+# ================================
+FROM eclipse-temurin:17-jre-jammy AS final
+
+WORKDIR /app
+
+# Create a non-root app user for safety
+ARG UID=10001
+RUN adduser \
+    --disabled-password \
+    --gecos "" \
+    --home "/nonexistent" \
+    --shell "/sbin/nologin" \
+    --no-create-home \
+    --uid "${UID}" \
+    appuser
+
+# Copy the built jar from the build stage
+COPY --from=build /build/target/*.jar app.jar
+
+USER appuser
+
+EXPOSE 8042
+
+ENTRYPOINT ["java", "-jar", "app.jar"]
